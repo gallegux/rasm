@@ -1,4 +1,3 @@
-
 #define TRACE_PREPRO 0
 #define TRACE_LIGHT_PREPRO 0
 #define TRACE_POPEXPR 0
@@ -24924,7 +24923,7 @@ unsigned char * _internal_export_REMU(struct s_assenv *ae, unsigned int *rchksiz
 	}
 	for (i=0;i<ae->iacebrk;i++) {
 		unsigned int v;
-		strcat(remu_output,"acebreak ");
+		strcat(remu_output,"break ");
 		strcat(remu_output,ae->acebrk[i].brkType); strcat(remu_output,",");
 		strcat(remu_output,ae->acebrk[i].aMode); strcat(remu_output,",");
 		strcat(remu_output,ae->acebrk[i].runMode); strcat(remu_output,",");
@@ -27150,7 +27149,7 @@ printf("lab[%s]\n",ae->label[i].name);
 								/* BRKC chunk for ACE emulator 
 								minimal integration
 								*/
-								brkschunk=MemMalloc(ae->ibreakpoint*256);
+								brkschunk=MemMalloc(ae->ibreakpoint*256+8);
 								strcpy((char *)brkschunk,"BRKC");
 								idx=8;
 								
