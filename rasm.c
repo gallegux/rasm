@@ -1105,6 +1105,9 @@ struct s_ace_breakpoint {
 	unsigned char value;   int ivalue;
 	unsigned char valmask; int ivalmask;
 	unsigned int step;     int istep;
+	char dataType[16];
+	unsigned int arraysize;  int iarraysize;
+	unsigned int strsize;    int istrsize;
 	char condition[256];
 	char name[256];
 };
@@ -20634,6 +20637,14 @@ void __BREAKPOINT(struct s_assenv *ae) {
 			if (strcmp(ae->wl[ae->idx].w,"STOPPER")==0 || strcmp(ae->wl[ae->idx].w,"RUNMODE=STOPPER")==0) strcpy(acePoint.runMode,"STOP"); else
 			if (strcmp(ae->wl[ae->idx].w,"WATCH")==0 || strcmp(ae->wl[ae->idx].w,"RUNMODE=WATCH")==0) strcpy(acePoint.runMode,"WATCH"); else
 			if (strcmp(ae->wl[ae->idx].w,"WATCHER")==0 || strcmp(ae->wl[ae->idx].w,"RUNMODE=WATCHER")==0) strcpy(acePoint.runMode,"WATCH"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=BYTE")==0) strcpy(acePoint.dataType,"byte"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=WORD")==0) strcpy(acePoint.dataType,"word"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=STR")==0) strcpy(acePoint.dataType,"str"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=BYTE[]")==0) strcpy(acePoint.dataType,"byte[]"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=WORD[]")==0) strcpy(acePoint.dataType,"word[]"); else
+			if (strcmp(ae->wl[ae->idx].w,"TYPE=STR[]")==0) strcpy(acePoint.dataType,"str[]"); else
+			if (strncmp(ae->wl[ae->idx].w,"ARRAYSIZE=",10)==0) acePoint.iarraysize=ae->idx; else
+			if (strncmp(ae->wl[ae->idx].w,"STRSIZE=",8)==0) acePoint.istrsize=ae->idx; else
 			if (strncmp(ae->wl[ae->idx].w,"STEP=",5)==0) acePoint.istep=ae->idx; else
 			if (strncmp(ae->wl[ae->idx].w,"ADDR=",5)==0) acePoint.iaddr=ae->idx; else
 			if (strncmp(ae->wl[ae->idx].w,"MASK=",5)==0) acePoint.imask=ae->idx; else
@@ -20655,6 +20666,18 @@ void __BREAKPOINT(struct s_assenv *ae) {
 		}
 
 		//printf("add aceBrk %X %X [%s]\n",acePoint.addr,acePoint.mask,acePoint.name);
+
+		/* data type checks: arrays need ARRAYSIZE, strings need STRSIZE */
+		if (!legacy && acePoint.dataType[0]) {
+			int isarray=strchr(acePoint.dataType,'[')!=NULL;
+			int isstring=strncmp(acePoint.dataType,"str",3)==0;
+			if (isarray && !acePoint.iarraysize) {
+				MakeError(ae,ae->idx,GetCurrentFile(ae),ae->wl[ae->idx].l,"BREAKPOINT with TYPE=%s needs ARRAYSIZE parameter\n",acePoint.dataType);
+			}
+			if (isstring && !acePoint.istrsize) {
+				MakeError(ae,ae->idx,GetCurrentFile(ae),ae->wl[ae->idx].l,"BREAKPOINT with TYPE=%s needs STRSIZE parameter\n",acePoint.dataType);
+			}
+		}
 
 		if (!legacy) ObjectArrayAddDynamicValueConcat((void **)&ae->acebrk,&ae->iacebrk,&ae->macebrk,&acePoint,sizeof(struct s_ace_breakpoint));
 	}
@@ -24799,7 +24822,7 @@ unsigned char * _internal_export_REMU(struct s_assenv *ae, unsigned int *rchksiz
 	int ilocal=0,i,m;
 	unsigned int chunksize;
 	int localcpt=0;
-	remu_output=MemMalloc(ae->ibreakpoint*64+ae->il*256+ae->ialias*256+16+ae->icomz*256);
+	remu_output=MemMalloc(ae->ibreakpoint*64+ae->il*256+ae->ialias*256+16+ae->icomz*256+ae->iacebrk*1024);
 	strcpy(remu_output,"REMU    ");
 
 	for (i=0;i<ae->ibreakpoint;i++) {
@@ -24940,7 +24963,19 @@ unsigned char * _internal_export_REMU(struct s_assenv *ae, unsigned int *rchksiz
 		strcat(remu_output,"name="); strcat(remu_output,ae->acebrk[i].name); strcat(remu_output,",");
 		strcat(remu_output,"condition="); strcat(remu_output,ae->acebrk[i].condition); strcat(remu_output,",");
 		if (ae->acebrk[i].istep) v=RoundComputeExpression(ae,ae->wl[ae->acebrk[i].istep].w+5,0,0,0); else v=ae->acebrk[i].step;
-		strcat(remu_output,"step="); sprintf(zedigit,"%d;",v);strcat(remu_output,zedigit);
+		strcat(remu_output,"step="); sprintf(zedigit,"%d",v);strcat(remu_output,zedigit);
+		if (ae->acebrk[i].dataType[0]) {
+			strcat(remu_output,",type="); strcat(remu_output,ae->acebrk[i].dataType);
+			if (ae->acebrk[i].iarraysize) {
+				v=RoundComputeExpression(ae,ae->wl[ae->acebrk[i].iarraysize].w+10,0,0,0);
+				strcat(remu_output,",arraysize="); sprintf(zedigit,"%d",v);strcat(remu_output,zedigit);
+			}
+			if (ae->acebrk[i].istrsize) {
+				v=RoundComputeExpression(ae,ae->wl[ae->acebrk[i].istrsize].w+8,0,0,0);
+				strcat(remu_output,",strsize="); sprintf(zedigit,"%d",v);strcat(remu_output,zedigit);
+			}
+		}
+		strcat(remu_output,";");
 	}
 
 	chunksize=strlen(remu_output)-8;
