@@ -262,7 +262,7 @@ void assign(BLOCK **ptr, BLOCK *chain);
 //BLOCK *zx0_optimize(unsigned char *input_data, int input_size, int skip, int offset_limit);
 //unsigned char *zx0_compress(BLOCK *optimal, unsigned char *input_data, int input_size, int skip, int backwards_mode, int invert_mode, int *output_size, int *delta);
 
-#ifndef _WIN32
+#if !defined(_WIN32) || defined(__GNUC__)  //#ifndef _WIN32
 size_t salvador_compress(const unsigned char *pInputData, unsigned char *pOutBuffer, const size_t nInputSize, const size_t nMaxOutBufferSize,
    const unsigned int nFlags, const size_t nMaxOffset, const size_t nDictionarySize, void(*progress)(long long nOriginalSize, long long nCompressedSize), void *pStats);
 size_t salvador_get_max_compressed_size(const size_t nInputSize);
@@ -10441,7 +10441,7 @@ void PopAllExpression(struct s_assenv *ae, const int crunched_zone)
 	static int lastlz=0;
 	double v;
 	long r;
-	int i,lastErr=0;
+	int i;
 	unsigned char *mem;
 	char *expr;
 	
@@ -10493,7 +10493,6 @@ void PopAllExpression(struct s_assenv *ae, const int crunched_zone)
 #if TRACE_POPEXPR
 	printf("PopAll (%d) expr=[%s] ptr=%X outputadr=%X\n",crunched_zone,expr,ae->expression[i].ptr,ae->expression[i].wptr);
 #endif
-		lastErr=ae->nberr;
 		v=ComputeExpressionCore(ae,expr,ae->expression[i].ptr,i);
 		r=(long)floor(v+ae->rough);
 #if TRACE_POPEXPR
@@ -10504,14 +10503,7 @@ void PopAllExpression(struct s_assenv *ae, const int crunched_zone)
 			case E_EXPRESSION_J8:
 				r=r-ae->expression[i].ptr-2;
 				if (r<-128 || r>127) {
-					if (lastErr==ae->nberr) {
-						MakeError(ae,ae->expression[i].iw,GetExpFile(ae,i),ae->wl[ae->expression[i].iw].l,"relative offset %d too far [%s]\n",r,ae->wl[ae->expression[i].iw].w);
-					} else {
-						if (!ae->nowarning) {
-							rasm_printf(ae,KWARNING"[%s:%d] Warning: relative offset too far probably due to label not found during offset calculation\n",GetExpFile(ae,i),ae->wl[ae->expression[i].iw].l);
-							if (ae->erronwarn) MaxError(ae);
-						}
-					}
+					MakeError(ae,ae->expression[i].iw,GetExpFile(ae,i),ae->wl[ae->expression[i].iw].l,"relative offset %d too far [%s]\n",r,ae->wl[ae->expression[i].iw].w);
 				}
 				mem[ae->expression[i].wptr]=(unsigned char)r;
 				break;

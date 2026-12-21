@@ -1,11 +1,12 @@
 CC=cc
 EXEC=rasm.exe
+LIBS=-lws2_32 -lm
 
-CFLAGS=-lm  -march=native -o $(EXEC)
+CFLAGS=-march=native -o $(EXEC)
 CFLAGS_OPT = $(CFLAGS) -O2 -Wpointer-sign
 CFLAGS_DBG = $(CFLAGS) -g -Wpointer-sign
 CFLAGS_3RD = $(CFLAGS) -O2 -DNO_3RD_PARTIES
-CFLAGS_INT = -lm  -march=native -O2 -DNO_3RD_PARTIES
+CFLAGS_INT = -march=native -O2 -DNO_3RD_PARTIES
 CFLAGS_FAST = $(CFLAGS) -O2 -Wpointer-sign -DSUPERFAST
 
 SRC_APUDIR=./apultra-master/src
@@ -54,7 +55,7 @@ integrated:
 	$(CC) rasm.c -c $(CFLAGS_INT) -DINTEGRATED_ASSEMBLY
 
 third:
-	$(CC) rasm.c $(CFLAGS_3RD)
+	$(CC) rasm.c $(CFLAGS_3RD) $(LIBS)
 
 debug:
 	$(CC) z80-master/z80.c -O2 -c -o $(Z80_MASTER_OBJ)
@@ -85,7 +86,7 @@ debug:
 	$(CC) $(SRC_LZSADIR)/shrink_inmem.c $(LZSA_FLAGS)      -o $(SRC_LZSADIR)/shrink_inmem.o
 	$(CC) $(SRC_LZSADIR)/stream.c $(LZSA_FLAGS)            -o $(SRC_LZSADIR)/stream.o
 
-	$(CC) rasm.c $(CFLAGS_DBG) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ)
+	$(CC) rasm.c $(CFLAGS_DBG) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) $(LIBS)
 
 prod:
 	$(CC) z80-master/z80.c -O2 -c -o $(Z80_MASTER_OBJ)
@@ -116,22 +117,22 @@ prod:
 	$(CC) $(SRC_LZSADIR)/shrink_inmem.c $(LZSA_FLAGS)      -o $(SRC_LZSADIR)/shrink_inmem.o
 	$(CC) $(SRC_LZSADIR)/stream.c $(LZSA_FLAGS)            -o $(SRC_LZSADIR)/stream.o
 
-	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ)
+	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) $(LIBS)
 	strip $(EXEC)
 
 reloadd:
-	$(CC) rasm.c $(CFLAGS_DBG) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ)
+	$(CC) rasm.c $(CFLAGS_DBG) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) $(LIBS)
 
 reload:
-	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ)
+	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) $(LIBS)
 	strip $(EXEC)
 
 superfasttc:
-	clang rasm.c $(CFLAGS_FAST) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) -ltcmalloc_minimal
+	clang rasm.c $(CFLAGS_FAST) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) -ltcmalloc_minimal $(LIBS)
 	strip $(EXEC)
 
 superfastmi:
-	clang rasm.c $(CFLAGS_FAST) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) -lmimalloc
+	clang rasm.c $(CFLAGS_FAST) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) $(Z80_MASTER_OBJ) -lmimalloc $(LIBS)
 	strip $(EXEC)
 
 release:
@@ -160,7 +161,7 @@ release:
 	$(CC) $(SRC_LZSADIR)/shrink_context.c $(LZSA_FLAGS)    -o $(SRC_LZSADIR)/shrink_context.o
 	$(CC) $(SRC_LZSADIR)/shrink_inmem.c $(LZSA_FLAGS)      -o $(SRC_LZSADIR)/shrink_inmem.o
 	$(CC) $(SRC_LZSADIR)/stream.c $(LZSA_FLAGS)            -o $(SRC_LZSADIR)/stream.o
-	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) -DRASM_PRODUCTION_WITHOUT_AUTOTEST
+	$(CC) rasm.c $(CFLAGS_OPT) $(APU_OBJ) $(LZSA_OBJ) $(SALVADOR_OBJ) -DRASM_PRODUCTION_WITHOUT_AUTOTEST $(LIBS)
 	strip $(EXEC)
 
 clean:
@@ -169,4 +170,3 @@ clean:
 		rasmoutput_test.dsk rasmoutput_test2.dsk rasmoutput_test3.dsk rasmoutput_testbis.dsk \
 		autotest_edsk.dsk autotestw.dsk grouik.txt grouik_copy.txt grouik_copy_no.txt \
 		headerless_copy.txt headerless_copy_no.txt
-
