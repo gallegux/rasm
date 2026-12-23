@@ -1,6 +1,13 @@
 CC=cc
+
+# Windows (MSYS2/MinGW) necesita Winsock; en Linux/macOS no existe
+ifeq ($(OS),Windows_NT)
 EXEC=rasm.exe
 LIBS=-lws2_32 -lm
+else
+EXEC=rasm
+LIBS=-lm
+endif
 
 CFLAGS=-march=native -o $(EXEC)
 CFLAGS_OPT = $(CFLAGS) -O2 -Wpointer-sign
